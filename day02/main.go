@@ -12,20 +12,19 @@ func parseInput() []int {
 	programOriginal := util.ReadInput()
 	numericProgram := make([]int, len(programOriginal[0]))
 	for i, runeLetter := range programOriginal[0] {
-		letter := string(runeLetter)
 		var num int
-		switch letter {
-		case "r":
+		switch runeLetter {
+		case 'r':
 			num = 0
-		case "o":
+		case 'o':
 			num = 1
-		case "y":
+		case 'y':
 			num = 2
-		case "g":
+		case 'g':
 			num = 3
-		case "b":
+		case 'b':
 			num = 4
-		case "v":
+		case 'v':
 			num = 5
 		}
 		numericProgram[i] = num
@@ -46,7 +45,7 @@ func traverse(program []int) int {
 		} else {
 			update = 6 + dest - currentColor
 		}
-		index += update
+		index += update // apparently (d-c+5)%6+1  would work here simpler but i like readable
 		// fmt.Println(dest, currentColor, update, index)
 	}
 	return index
@@ -55,21 +54,11 @@ func traverse(program []int) int {
 func rearrange(program []int) []int {
 	// we need to rearrange the letters of the program to maximize distance.
 	// i think this basically means sorting it so it goes 054321
-	for i := range program { //hacky way to get the sort right lol
-		if program[i] == 0 {
-			program[i] += 10
-		}
-	}
-	slices.SortFunc(program, func(a, b int) int {
-		return cmp.Compare(b, a) // sort descending
+	reordered := slices.Clone(program)
+	slices.SortFunc(reordered, func(a, b int) int {
+		return cmp.Compare((b+5)%6, (a+5)%6) // descending around the ring, starting at red
 	})
-	for i := range program {
-		if program[i] == 10 {
-			program[i] -= 10
-		}
-	}
-	// fmt.Println(program)
-	return program
+	return reordered
 }
 
 func main() {
@@ -77,8 +66,8 @@ func main() {
 	program := parseInput()
 	part1 := traverse(program)
 	fmt.Println("Day 02, Part1:", part1)
-	rearrange(program)
-	part2 := traverse(program)
+	newProgram := rearrange(program)
+	part2 := traverse(newProgram)
 	fmt.Println("Day 02, Part2:", part2)
 	fmt.Println(time.Since(startTime))
 }
