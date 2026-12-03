@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"time"
 )
 
 type idFreq struct {
@@ -23,9 +24,10 @@ func formatInput() []int {
 	}
 	return data
 }
-func part1(data []int) int {
+func doEverything(data []int) (int, int) {
 	// strategy here is to construct a dict in a pass over the data, then copy that into a slice and sort it,
 	// then grab the 3 IDs with the most counts and multiply
+	// part 2 just want the least counts. ez.
 	myDict := make(map[int]int)
 	for _, num := range data {
 		myDict[num] += 1
@@ -37,14 +39,20 @@ func part1(data []int) int {
 	slices.SortFunc(ids, func(a, b idFreq) int {
 		return cmp.Compare(b.count, a.count) // sort descending
 	})
-	answer := 1
+	part1 := 1
+	part2 := 1
 	for i := range 3 {
-		answer = answer * ids[i].ID
+		part1 = part1 * ids[i].ID            // first three elements (biggest)
+		part2 = part2 * ids[i+len(ids)-3].ID // last three elements (smallest)
 	}
-	return answer
+	return part1, part2
 }
 func main() {
+	startTime := time.Now()
 	data := formatInput()
-	part1 := part1(data)
-	fmt.Println(part1)
+	part1, part2 := doEverything(data)
+	fmt.Println("Day 01, Part 1:", part1)
+	fmt.Println("Day 01, Part 2:", part2)
+	fmt.Println(time.Since(startTime))
+
 }
