@@ -54,7 +54,16 @@ func countSquaresNoRotation(treesList []coord, treesMap [][]int, dim coord) int 
 	}
 	return squareCount
 }
-
+func isInbounds(t coord, dim coord) bool {
+	if t.r > dim.r || t.c > dim.c || t.r < 0 || t.c < 0 {
+		return false
+	}
+	return true
+}
+func treeExists(t coord, treesMap [][]int) bool {
+	exists := treesMap[t.r][t.c] == 1
+	return exists
+}
 func isInboundsAndExists(t coord, treesMap [][]int, dim coord) bool {
 	if t.r > dim.r || t.c > dim.c || t.r < 0 || t.c < 0 {
 		return false
@@ -68,25 +77,28 @@ func countRotatedSquares(treesList []coord, treesMap [][]int, dim coord) int {
 		// determine max size of squares this corner could create
 		var maxSquareSize coord
 		maxSquareSize.r = dim.r - topLeftCorner.r
-		maxSquareSize.c = dim.c - topLeftCorner.c
-		square := max(maxSquareSize.r, maxSquareSize.c) // since we can rotate them we need to consder bigger squares
+		square := maxSquareSize.r
 		for i := 1; i <= square; i++ {
 			//try all the rotation vectors with current square size
 			for j := 1; j < i; j++ {
 				vector := coord{r: j, c: i - j}
 				topRightCorner := coord{topLeftCorner.r + vector.r, topLeftCorner.c + vector.c}
-				if !isInboundsAndExists(topRightCorner, treesMap, dim) {
+				if !isInbounds(topRightCorner, dim) {
 					continue
 				}
 				bottomLeftCorner := coord{topLeftCorner.r + vector.c, topLeftCorner.c - vector.r}
-				if !isInboundsAndExists(bottomLeftCorner, treesMap, dim) {
+				if !isInbounds(bottomLeftCorner, dim) {
 					continue
 				}
 				bottomRightCorner := coord{topRightCorner.r + vector.c, topRightCorner.c - vector.r}
-				if !isInboundsAndExists(bottomRightCorner, treesMap, dim) {
+				if !isInbounds(bottomRightCorner, dim) {
 					continue
 				}
-				squareCount++
+				if treeExists(topRightCorner, treesMap) &&
+					treeExists(bottomLeftCorner, treesMap) &&
+					treeExists(bottomRightCorner, treesMap) {
+					squareCount++
+				}
 			}
 
 		}
