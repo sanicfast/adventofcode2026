@@ -1,2 +1,4 @@
 input.txt
+*.cpu
+*.test
 .DS_Store
