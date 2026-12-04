@@ -3,6 +3,7 @@ package main
 import (
 	"adventofcode2026/util"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -10,65 +11,81 @@ type letter struct {
 	char  byte
 	index int
 }
+type barcode struct {
+	letters []letter
+	len     int
+	unique  int
+}
 
-func parseInput() [][]letter {
+func parseInput() []barcode {
 	rgbList := util.ReadInput()
 	//probably should test that no line is >8 chars but i verified that it's so in the input
-	barcodes := make([][]letter, len(rgbList))
+	barcodes := make([]barcode, len(rgbList))
 	for i, rgb := range rgbList {
-		barcodes[i] = make([]letter, 0)
+		letters := make([]letter, 0)
+		unique := 0
 		for j, char := range rgb {
 			if string(char) != "?" {
-				barcodes[i] = append(barcodes[i], letter{char: byte(char), index: j})
+				exists := slices.ContainsFunc(letters, func(l letter) bool {
+					return l.char == byte(char)
+				})
+				if !exists {
+					unique++
+				}
+
+				letters = append(letters, letter{char: byte(char), index: j})
 			}
 		}
+		barcodes[i] = barcode{letters: letters, len: len(rgb), unique: unique}
 	}
 	return barcodes
 }
-func printData(barcodes [][]letter) {
+func printData(barcodes []barcode) {
 	for _, l := range barcodes {
-		for _, j := range l {
-			fmt.Println(string(j.char), j.index)
+		for _, j := range l.letters {
+			fmt.Print(string(j.char), ":", j.index, " ")
 		}
+		fmt.Print(" length:", l.len)
 		fmt.Println("  ")
 	}
 }
-func decypherAllBarcodes(barcodes [][]letter) int {
+func decypherAllBarcodes(barcodes []barcode) int {
 	sum := 0
 	for _, barcode := range barcodes {
 		score := decypher(barcode)
-		fmt.Println(score)
 		sum += score
 	}
 	return sum
 }
-func decypher(barcode []letter) int {
-	// fmt.Println(barcode)
-	if len(barcode) <= 1 {
+func decypher(b barcode) int {
+	// fmt.Println(b)
+	if len(b.letters) <= 1 {
 		return 1
 	}
-	for length := 2; length < len(barcode); length++ {
-		barcodeTest := make([]byte, 8) // max length in the input is 8 :^)
-		successes := 0
-		for _, letter := range barcode {
-			if barcodeTest[letter.index%length] == 0 {
-				barcodeTest[letter.index%length] = letter.char
-			} else if barcodeTest[letter.index%length] != letter.char {
-				break //contradiction found, try next biggest length.
+	for length := b.unique; length < b.len; length++ {
+		bTest := make([]byte, 8) // max length in the input is 8 :^)
+		contradiction := 0
+		for _, letter := range b.letters {
+			if bTest[letter.index%length] == 0 {
+				bTest[letter.index%length] = letter.char
+				// fmt.Println(bTest, letter, length)
+			} else if bTest[letter.index%length] != letter.char {
+				contradiction = 1
+				// fmt.Println("contradiction", bTest, letter, length)
+				break
 			}
-			successes += 1
 		}
-		if successes == length {
+		if contradiction == 0 {
 			return length
 		}
 	}
-	return len(barcode)
+	return b.len
 }
 
 func main() {
 	startTime := time.Now()
 	barcodes := parseInput()
-	printData(barcodes)
+	// printData(barcodes)
 	part1 := decypherAllBarcodes(barcodes)
 	fmt.Println("Day 04, Part 1:", part1)
 	// part2 := countRotatedSquares(treesList, treesMap, dim) + part1
