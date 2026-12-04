@@ -16,6 +16,7 @@ type barcode struct {
 	letters []letter
 	len     int
 	unique  int
+	bString string
 }
 
 func parseInput() ([]barcode, barcode) {
@@ -44,7 +45,7 @@ func parseInputBarcode(bString string) barcode {
 			letters = append(letters, letter{char: byte(char), index: j})
 		}
 	}
-	return barcode{letters: letters, len: len(bString), unique: unique}
+	return barcode{letters: letters, len: len(bString), unique: unique, bString: bString}
 }
 func printData(barcodes []barcode) {
 	for _, l := range barcodes {
@@ -58,7 +59,8 @@ func printData(barcodes []barcode) {
 func decypherAllBarcodes(barcodes []barcode) int {
 	sum := 0
 	for _, barcode := range barcodes {
-		score := decypher(barcode)
+		score := decypher2(barcode)
+		// fmt.Println(score)
 		sum += score
 	}
 	return sum
@@ -88,13 +90,38 @@ func decypher(b barcode) int {
 	return b.len
 }
 
+func decypher2(b barcode) int {
+	// fmt.Println(b)
+	if len(b.letters) <= 1 {
+		return 1
+	}
+	for length := b.unique; length < b.len; length++ {
+		contradiction := 0
+	letterloop:
+		for _, letter := range b.letters {
+			for i := letter.index; i < b.len; i += length {
+				testChar := b.bString[i]
+				if testChar != letter.char && testChar != byte('?') {
+					contradiction = 1
+					// fmt.Println("contradiction", length, string(letter.char), letter.index, i, string(testChar))
+					// fmt.Println(b.bString)
+					break letterloop
+				}
+			}
+		}
+		if contradiction == 0 {
+			return length
+		}
+	}
+	return b.len
+}
 func main() {
 	startTime := time.Now()
 	barcodes, megaBarcode := parseInput()
 	// printData([]barcode{megaBarcode})
 	part1 := decypherAllBarcodes(barcodes)
 	fmt.Println("Day 04, Part 1:", part1)
-	part2 := decypher(megaBarcode)
+	part2 := decypher2(megaBarcode)
 	fmt.Println("Day 04, Part 2:", part2)
 	fmt.Println(time.Since(startTime))
 }
