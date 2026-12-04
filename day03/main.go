@@ -11,28 +11,23 @@ type coord struct {
 	c int
 }
 
-func parseInput() ([]coord, [][]int, coord) {
+func parseInput() ([]coord, []byte, coord) {
 	// get a list of trees in order from left to right top to bottom + the dimensions!
 	rawInput := util.ReadInput()
 	treesList := make([]coord, 0)
-	treesMap := make([][]int, 0)
 	dim := coord{len(rawInput) - 1, len(rawInput[0]) - 1}
+	treesMap := make([]byte, (dim.r+1)*(dim.c+1))
 	for r, row := range rawInput {
-		newRow := make([]int, 0)
 		for c, symbol := range row {
 			if symbol == '#' {
 				treesList = append(treesList, coord{r: r, c: c})
-				newRow = append(newRow, 1)
-			} else {
-				newRow = append(newRow, 0)
+				treesMap[c+r*(dim.c+1)] = 1
 			}
 		}
-		treesMap = append(treesMap, newRow)
 	}
 	return treesList, treesMap, dim
 }
-
-func countSquaresNoRotation(treesList []coord, treesMap [][]int, dim coord) int {
+func countSquaresNoRotation(treesList []coord, treesMap []byte, dim coord) int {
 	squareCount := 0
 	for _, topLeftCorner := range treesList {
 		// determine max size of squares this corner could create
@@ -44,9 +39,9 @@ func countSquaresNoRotation(treesList []coord, treesMap [][]int, dim coord) int 
 			topRightCorner := coord{r: topLeftCorner.r, c: topLeftCorner.c + i}
 			bottomLeftCorner := coord{r: topLeftCorner.r + i, c: topLeftCorner.c}
 			bottomRightCorner := coord{r: topLeftCorner.r + i, c: topLeftCorner.c + i}
-			if treesMap[topRightCorner.r][topRightCorner.c] == 1 &&
-				treesMap[bottomLeftCorner.r][bottomLeftCorner.c] == 1 &&
-				treesMap[bottomRightCorner.r][bottomRightCorner.c] == 1 {
+			if treeExists(topRightCorner, treesMap, dim) &&
+				treeExists(bottomLeftCorner, treesMap, dim) &&
+				treeExists(bottomRightCorner, treesMap, dim) {
 				squareCount += 1
 			}
 
@@ -60,18 +55,17 @@ func isInbounds(t coord, dim coord) bool {
 	}
 	return true
 }
-func treeExists(t coord, treesMap [][]int) bool {
-	exists := treesMap[t.r][t.c] == 1
+func treeExists(t coord, treesMap []byte, dim coord) bool {
+	exists := treesMap[t.c+t.r*(dim.c+1)] == 1
 	return exists
 }
-func isInboundsAndExists(t coord, treesMap [][]int, dim coord) bool {
-	if t.r > dim.r || t.c > dim.c || t.r < 0 || t.c < 0 {
+func isInboundsAndExists(t coord, treesMap []byte, dim coord) bool {
+	if !isInbounds(t, dim) {
 		return false
 	}
-	exists := treesMap[t.r][t.c] == 1
-	return exists
+	return treeExists(t, treesMap, dim)
 }
-func countRotatedSquares(treesList []coord, treesMap [][]int, dim coord) int {
+func countRotatedSquares(treesList []coord, treesMap []byte, dim coord) int {
 	squareCount := 0
 	for _, topLeftCorner := range treesList {
 		// determine max size of squares this corner could create
@@ -83,22 +77,18 @@ func countRotatedSquares(treesList []coord, treesMap [][]int, dim coord) int {
 			for j := 1; j < i; j++ {
 				vector := coord{r: j, c: i - j}
 				topRightCorner := coord{topLeftCorner.r + vector.r, topLeftCorner.c + vector.c}
-				if !isInbounds(topRightCorner, dim) {
+				if !isInboundsAndExists(topRightCorner, treesMap, dim) {
 					continue
 				}
 				bottomLeftCorner := coord{topLeftCorner.r + vector.c, topLeftCorner.c - vector.r}
-				if !isInbounds(bottomLeftCorner, dim) {
+				if !isInboundsAndExists(bottomLeftCorner, treesMap, dim) {
 					continue
 				}
 				bottomRightCorner := coord{topRightCorner.r + vector.c, topRightCorner.c - vector.r}
-				if !isInbounds(bottomRightCorner, dim) {
+				if !isInboundsAndExists(bottomRightCorner, treesMap, dim) {
 					continue
 				}
-				if treeExists(topRightCorner, treesMap) &&
-					treeExists(bottomLeftCorner, treesMap) &&
-					treeExists(bottomRightCorner, treesMap) {
-					squareCount++
-				}
+				squareCount++
 			}
 
 		}
@@ -114,3 +104,5 @@ func main() {
 	fmt.Println("Day 03, Part 2:", part2)
 	fmt.Println(time.Since(startTime))
 }
+
+// looks like this could be made faster with pair enumeration...
