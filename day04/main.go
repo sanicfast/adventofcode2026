@@ -125,5 +125,3 @@ func main() {
 	fmt.Println("Day 04, Part 2:", part2)
 	fmt.Println(time.Since(startTime))
 }
-
-// looks like this could be made faster with pair enumeration...

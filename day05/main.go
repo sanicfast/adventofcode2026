@@ -15,9 +15,15 @@ type Button struct {
 }
 
 func parseInput() []Button {
-	rawData := util.ReadInput()
+	return parseButtons(util.ReadInput()[0])
+}
+
+// parseButtons parses one line of bracketed button tokens, e.g.
+// "[oct] [bksp] [0->2] [*7] [9] [/2]". Split out from parseInput so tests
+// can feed the challenge's example line without touching os.Args.
+func parseButtons(raw string) []Button {
 	buttons := make([]Button, 0)
-	for cmd := range strings.SplitSeq(rawData[0], " ") {
+	for cmd := range strings.SplitSeq(raw, " ") {
 		stripped := cmd[1 : len(cmd)-1]
 		// fmt.Println(stripped)
 		var button Button
@@ -111,6 +117,12 @@ func press(button Button, input int) int {
 	case "replace":
 		out = replace(input, button.arg1, button.arg2)
 	}
+	if out > 9999 {
+		return input
+	}
+	if out == -1 {
+		panic(out)
+	}
 	return out
 }
 
@@ -130,34 +142,48 @@ func press3(buttons []Button) int {
 		}
 		recentlyVisited = newNums
 	}
-	fmt.Println(visited)
 	out := 0
 	for n := range visited {
 		out += n
 	}
 	return out
 }
+func pressInf(buttons []Button) int {
+	visited := make(map[int]struct{}, 0)
+	recentlyVisited := make(map[int]struct{}, 0)
+	visited[0] = struct{}{}
+	recentlyVisited[0] = struct{}{}
+	// visitedAndPressed := make(map[int]struct{}, 0)
+	for len(recentlyVisited) > 0 {
+		newNums := make(map[int]struct{}, 0)
+		for n := range recentlyVisited {
+			// if _, exists := visitedAndPressed[n]; !exists {
+			// 	visitedAndPressed[n] = struct{}{}
+			for _, button := range buttons {
+				result := press(button, n)
+				if _, exists := visited[result]; !exists {
+					visited[result] = struct{}{}
+					newNums[result] = struct{}{}
+				}
+			}
+			// }
+		}
+		recentlyVisited = newNums
+	}
+	out := 0
+	for n := range visited {
+		out += n
+	}
+	return out
+}
+
 func main() {
 	startTime := time.Now()
 	buttons := parseInput()
-	fmt.Println(buttons)
-	fmt.Println(power(10, 2))
-	fmt.Println(power(10, 3))
-	fmt.Println(power(10, 4))
 
-	fmt.Println(octal(123))
-	fmt.Println(octal(173))
-	fmt.Println(octal(9))
-
-	fmt.Println(backspace(12345))
-	fmt.Println(appendDigit(12345, 6))
-	fmt.Println(replace(123456, 5, 6))
-	fmt.Println(replace(0, 0, 6))
 	part1 := press3(buttons)
 	fmt.Println("Day 05, Part 1:", part1)
-	// part2 := decypher2(megaBarcode)
-	// fmt.Println("Day 04, Part 2:", part2)
+	part2 := pressInf(buttons)
+	fmt.Println("Day 05, Part 2:", part2)
 	fmt.Println(time.Since(startTime))
 }
-
-// looks like this could be made faster with pair enumeration...
