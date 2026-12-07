@@ -9,7 +9,7 @@ import (
 )
 
 type Button struct {
-	cmd  string
+	cmd  buttonCmd
 	arg1 int
 	arg2 int
 }
@@ -29,28 +29,28 @@ func parseButtons(raw string) []Button {
 		var button Button
 		switch {
 		case stripped == "bksp":
-			button = Button{cmd: "bksp"}
+			button = Button{cmd: backspaceCmd} // 0 backspace
 		case stripped == "oct":
-			button = Button{cmd: "oct"}
-		case len(stripped) == 1: //append
+			button = Button{cmd: octalCmd} // 1 octal
+		case len(stripped) == 1:
 			num, e := strconv.Atoi(stripped)
 			util.Check(e)
-			button = Button{cmd: "append", arg1: num}
+			button = Button{cmd: appendCmd, arg1: num} // 2 append
 		case stripped[0] == byte('*'):
 			num, e := strconv.Atoi(stripped[1:])
 			util.Check(e)
-			button = Button{cmd: "mult", arg1: num}
+			button = Button{cmd: multCmd, arg1: num} // 3 mult
 		case stripped[0] == byte('/'):
 			num, e := strconv.Atoi(stripped[1:])
 			util.Check(e)
-			button = Button{cmd: "div", arg1: num}
+			button = Button{cmd: divCmd, arg1: num} // 4 div
 		default:
 			a := strings.Split(stripped, "->")
 			num1, e1 := strconv.Atoi(a[0])
 			num2, e2 := strconv.Atoi(a[1])
 			util.Check(e1)
 			util.Check(e2)
-			button = Button{cmd: "replace", arg1: num1, arg2: num2}
+			button = Button{cmd: replaceCmd, arg1: num1, arg2: num2} // 5 replace
 		}
 		buttons = append(buttons, button)
 	}
@@ -65,18 +65,14 @@ func octal(num int) int {
 	for num > 0 {
 		quotient, remainder := num/8, num%8
 		num = quotient
-		out += remainder * power(10, i)
+		out += remainder * pow10[i]
 		i++
 	}
 	return out
 }
-func power(base, exponent int) int {
-	out := 1
-	for range exponent {
-		out *= base
-	}
-	return out
-}
+
+var pow10 = [5]int{1, 10, 100, 1000, 10000}
+
 func backspace(num int) int {
 	return num / 10
 }
@@ -95,26 +91,38 @@ func replace(num, f, r int) int {
 		if remainder == f {
 			remainder = r
 		}
-		out += remainder * power(10, i)
+		out += remainder * pow10[i]
 		i++
 	}
 	return out
 
 }
+
+type buttonCmd int
+
+const (
+	backspaceCmd buttonCmd = iota
+	octalCmd
+	appendCmd
+	multCmd
+	divCmd
+	replaceCmd
+)
+
 func press(button Button, input int) int {
 	out := -1
 	switch button.cmd {
-	case "oct":
-		out = octal(input)
-	case "bksp":
+	case backspaceCmd:
 		out = backspace(input)
-	case "append":
+	case octalCmd:
+		out = octal(input)
+	case appendCmd:
 		out = appendDigit(input, button.arg1)
-	case "mult":
+	case multCmd:
 		out = input * button.arg1
-	case "div":
+	case divCmd:
 		out = input / button.arg1
-	case "replace":
+	case replaceCmd:
 		out = replace(input, button.arg1, button.arg2)
 	}
 	if out > 9999 {
@@ -127,8 +135,8 @@ func press(button Button, input int) int {
 }
 
 func press3(buttons []Button) int {
-	visited := make(map[int]struct{}, 0)
-	visited[0] = struct{}{}
+	visited := make([]bool, 10000)
+	visited[0] = true
 	recentlyVisited := make(map[int]struct{}, 0)
 	recentlyVisited[0] = struct{}{}
 	for range 3 {
@@ -136,43 +144,40 @@ func press3(buttons []Button) int {
 		for _, button := range buttons {
 			for n := range recentlyVisited {
 				result := press(button, n)
-				visited[result] = struct{}{}
+				visited[result] = true
 				newNums[result] = struct{}{}
 			}
 		}
 		recentlyVisited = newNums
 	}
 	out := 0
-	for n := range visited {
-		out += n
+	for n := range 10000 {
+		if visited[n] {
+			out += n
+		}
 	}
 	return out
 }
 func pressInf(buttons []Button) int {
-	visited := make(map[int]struct{}, 0)
-	recentlyVisited := make(map[int]struct{}, 0)
-	visited[0] = struct{}{}
-	recentlyVisited[0] = struct{}{}
-	// visitedAndPressed := make(map[int]struct{}, 0)
-	for len(recentlyVisited) > 0 {
-		newNums := make(map[int]struct{}, 0)
-		for n := range recentlyVisited {
-			// if _, exists := visitedAndPressed[n]; !exists {
-			// 	visitedAndPressed[n] = struct{}{}
-			for _, button := range buttons {
-				result := press(button, n)
-				if _, exists := visited[result]; !exists {
-					visited[result] = struct{}{}
-					newNums[result] = struct{}{}
-				}
+	visited := make([]bool, 10000)
+	queue := make([]int, 0, 10000)
+	visited[0] = true
+	queue = append(queue, 0)
+	for i := 0; i < len(queue); i++ {
+		n := queue[i]
+		for _, button := range buttons {
+			result := press(button, n)
+			if !visited[result] {
+				visited[result] = true
+				queue = append(queue, result)
 			}
-			// }
 		}
-		recentlyVisited = newNums
 	}
 	out := 0
-	for n := range visited {
-		out += n
+	for n := range 10000 {
+		if visited[n] {
+			out += n
+		}
 	}
 	return out
 }
