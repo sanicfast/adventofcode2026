@@ -58,8 +58,8 @@ func parseLines(lines []string) []Node {
 	return edgesComplete
 }
 func buildSquare(edges []Node) (ID, [][]ID) {
-	cornerPieces := make(map[ID]struct{}, 0)
-	edgePieces := make(map[ID]struct{}, 0)
+	cornerPieces := make(map[ID]struct{}, 0) // could speed this up a bit by replacing these maps with slices
+	edgePieces := make(map[ID]struct{}, 0)   // these are 0(1), but the overhead is so high and the num obs so low it's dragging us down
 	centerPieces := make(map[ID]struct{}, 0)
 	numNodes := 0
 	for _, node := range edges {
@@ -92,7 +92,7 @@ func buildSquare(edges []Node) (ID, [][]ID) {
 	delete(cornerPieces, bigCornerID) // remove used up pieces from the set as we go.
 	grid[0][0] = bigCornerID
 
-	for i := range sideLen - 1 { //top edge
+	for i := range sideLen - 2 { //top edge
 		currentID := grid[0][i]
 		// fmt.Println(currentID)
 		currentOptions := edges[currentID-1].edges
@@ -113,7 +113,7 @@ func buildSquare(edges []Node) (ID, [][]ID) {
 			break
 		}
 	}
-	for i := range sideLen - 1 { //left edge
+	for i := range sideLen - 2 { //left edge
 		currentID := grid[i][0]
 		// fmt.Println(currentID)
 		currentOptions := edges[currentID-1].edges
@@ -141,7 +141,7 @@ func buildSquare(edges []Node) (ID, [][]ID) {
 	for corner := range cornerPieces { // bottom right corner
 		grid[sideLen-1][sideLen-1] = corner
 	}
-	for i := range sideLen - 1 { //right edge
+	for i := range sideLen - 2 { //right edge
 		currentID := grid[i][sideLen-1]
 		// fmt.Println(currentID)
 		currentOptions := edges[currentID-1].edges
@@ -154,7 +154,7 @@ func buildSquare(edges []Node) (ID, [][]ID) {
 			}
 		}
 	}
-	for i := range sideLen - 1 { //bottom edge
+	for i := range sideLen - 2 { //bottom edge
 		currentID := grid[sideLen-1][i]
 		// fmt.Println(currentID)
 		currentOptions := edges[currentID-1].edges
