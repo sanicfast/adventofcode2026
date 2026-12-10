@@ -43,66 +43,149 @@ func parseLines(lines []string) Board {
 	return Board{grid: grid, dim: dim}
 }
 
-var upCheckList = []byte{byte('.'), byte('F'), byte('7'), byte('|')}
-var downCheckList = []byte{byte('.'), byte('J'), byte('L'), byte('|')}
-var leftCheckList = []byte{byte('.'), byte('7'), byte('J'), byte('-')}
-var rightCheckList = []byte{byte('.'), byte('F'), byte('L'), byte('-')}
+var upPossCheckList = []byte{byte('.'), byte('F'), byte('7'), byte('|')}
+var downPossCheckList = []byte{byte('.'), byte('J'), byte('L'), byte('|')}
+var rightPossCheckList = []byte{byte('.'), byte('7'), byte('J'), byte('-')}
+var leftPossCheckList = []byte{byte('.'), byte('F'), byte('L'), byte('-')}
+var upCheckList = []byte{byte('F'), byte('7'), byte('|')}
+var downCheckList = []byte{byte('J'), byte('L'), byte('|')}
+var rightCheckList = []byte{byte('7'), byte('J'), byte('-')}
+var leftCheckList = []byte{byte('F'), byte('L'), byte('-')}
+var upDir = Coord{-1, 0}
+var downDir = Coord{1, 0}
+var leftDir = Coord{0, -1}
+var rightDir = Coord{0, 1}
 
-func isPossible(c Coord, direction Coord, board Board, checkList []byte) bool {
+func checkDir(c Coord, direction Coord, board Board, pCheckList []byte, fCheckList []byte) (bool, bool) {
 	this := Coord{c.r + direction.r, c.c + direction.c}
+	possible, forcible := false, false
 	if board.isInbounds(this) {
 		val := board.getVal(this)
-		if slices.Contains(checkList, val) {
-			return true
+		if slices.Contains(pCheckList, val) {
+			possible = true
+		}
+		if slices.Contains(fCheckList, val) {
+			forcible = true
 		}
 	}
-	return false
+	return possible, forcible
+}
+func countTrue(bools ...bool) int {
+	count := 0
+	for _, b := range bools {
+		if b {
+			count++
+		}
+	}
+	return count
+}
+func isPossibleCoord(c Coord, board Board) (bool, bool, bool, bool, bool, bool, bool, bool, int, int) {
+	if !board.isInbounds(c) {
+		return false, false, false, false, false, false, false, false, -1, -1
+	}
+	if board.getVal(c) != byte('.') {
+		return false, false, false, false, false, false, false, false, -1, -1
+	}
+	uP, dP, lP, rP := false, false, false, false
+	uF, dF, lF, rF := false, false, false, false
+	uP, uF = checkDir(c, upDir, board, upPossCheckList, upCheckList)
+	dP, dF = checkDir(c, downDir, board, downPossCheckList, downCheckList)
+	lP, lF = checkDir(c, leftDir, board, leftPossCheckList, leftCheckList)
+	rP, rF = checkDir(c, rightDir, board, rightPossCheckList, rightCheckList)
+	possCount := countTrue(uP, dP, lP, rP)
+	forceCount := countTrue(uF, dF, lF, rF)
+	return uP, dP, lP, rP, uF, dF, lF, rF, possCount, forceCount
+}
+func makeChangeIfCalledFor(here Coord, board Board, u, d, l, r bool, count int) bool {
+	changeMade := false
+	if count == 2 {
+		if u && d {
+			board.setVal(here, byte('|'))
+		} else if l && r {
+			board.setVal(here, byte('-'))
+		} else if u && r {
+			board.setVal(here, byte('L'))
+		} else if u && l {
+			board.setVal(here, byte('J'))
+		} else if d && l {
+			board.setVal(here, byte('7'))
+		} else if d && r {
+			board.setVal(here, byte('F'))
+		}
+		changeMade = true
+	}
+	return changeMade
 }
 func reconstruct(board Board) int {
-	possibleNeighbors := make([]int, 0, board.dim.r*board.dim.c)
 	fillIns := make([]Coord, 0)
 	for r := range board.dim.r {
 		for c := range board.dim.c {
-			count := 0
 			here := Coord{r, c}
-			if isPossible(here, Coord{-1, 0}, board, upCheckList) {
-				count += 1
-			}
-			if isPossible(here, Coord{1, 0}, board, downCheckList) {
-				count += 1
-			}
-			if isPossible(here, Coord{0, -1}, board, leftCheckList) {
-				count += 1
-			}
-			if isPossible(here, Coord{0, 1}, board, rightCheckList) {
-				count += 1
-			}
-			if count == 2 {
-				fillIns = append(fillIns, here)
-			}
-			possibleNeighbors = append(possibleNeighbors, count)
+			fillIns = append(fillIns, here)
 		}
 	}
 	for i := 0; i < len(fillIns); i++ {
 		here := fillIns[i]
-		fmt.Println(here)
-		// we can either see that two different ways are blocked
+		uP, dP, lP, rP, uF, dF, lF, rF, possCount, forceCount := isPossibleCoord(here, board)
+		if possCount == -1 {
+			continue
+		}
+		possed := makeChangeIfCalledFor(here, board, uP, dP, lP, rP, possCount)
+		forced := makeChangeIfCalledFor(here, board, uF, dF, lF, rF, forceCount)
+		if possed || forced {
+			upward := Coord{here.r - 1, here.c}
+			downward := Coord{here.r + 1, here.c}
+			leftward := Coord{here.r, here.c - 1}
+			rightward := Coord{here.r, here.c + 1}
+			fillIns = append(fillIns, upward)
+			fillIns = append(fillIns, downward)
+			fillIns = append(fillIns, leftward)
+			fillIns = append(fillIns, rightward)
+		}
 	}
-	printBoard(board)
-	printNeighbors(possibleNeighbors, board)
-	// fmt.Println(fillIns)
-	return 0
+	// fmt.Println()
+	// printBoard(board)
+	printTime := timer(board)
+	return printTime
+}
+func timer(b Board) int {
+	sum := 0
+	for r := range b.dim.r {
+		for c := range b.dim.c {
+			here := Coord{r, c}
+			char := b.getVal(here)
+			baseFactor := 0
+			switch char {
+			case byte('|'):
+				baseFactor = 2
+			case byte('-'):
+				baseFactor = 3
+			case byte('F'):
+				baseFactor = 5
+			case byte('7'):
+				baseFactor = 7
+			case byte('L'):
+				baseFactor = 11
+			case byte('J'):
+				baseFactor = 13
+			}
+			tileTime := baseFactor * (1 + r + 1000*c)
+			sum += tileTime
+		}
+	}
+	return sum
 }
 func printBoard(board Board) {
 	for r := range board.dim.r {
 		fmt.Println(string(board.grid[r*board.dim.c : r*board.dim.c+board.dim.c]))
 	}
 }
-func printNeighbors(n []int, board Board) {
-	for r := range board.dim.r {
-		fmt.Println(n[r*board.dim.c : r*board.dim.c+board.dim.c])
-	}
-}
+
+//	func printNeighbors(n []int, board Board) {
+//		for r := range board.dim.r {
+//			fmt.Println(n[r*board.dim.c : r*board.dim.c+board.dim.c])
+//		}
+//	}
 func main() {
 	startTime := time.Now()
 	board := parseInput()
@@ -113,3 +196,5 @@ func main() {
 	// fmt.Println("Day 08, Part 2:", part2)
 	fmt.Println(time.Since(startTime))
 }
+
+// seems like our problem is that we need to make forcing go through the same flow so that its neighbors get added too.
